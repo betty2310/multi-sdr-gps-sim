@@ -1,24 +1,43 @@
 HACKRFSDR ?= no
 PLUTOSDR ?= no
+PKG_CONFIG ?= pkg-config
+UNAME_S := $(shell uname -s)
+LDFLAGS ?=
 
 DIALECT = -std=c11
 CFLAGS += $(DIALECT) -Og -g -W -Wall -D_GNU_SOURCE
-LIBS = -lm -pthread -lpthread -lcurl -lz -lpanel -lncurses
-LDFLAGS =
+CPPFLAGS += $(shell $(PKG_CONFIG) --cflags libcurl zlib 2>/dev/null)
+LIBS = -lm -lpthread
+LIBS += $(shell $(PKG_CONFIG) --libs libcurl zlib 2>/dev/null || echo "-lcurl -lz")
+
+ifeq ($(UNAME_S),Darwin)
+    CPPFLAGS += $(shell $(PKG_CONFIG) --cflags ncursesw 2>/dev/null)
+    LIBS += $(shell $(PKG_CONFIG) --libs panelw ncursesw 2>/dev/null || echo "-lpanel -lncurses")
+
+    ARGP_PREFIX ?= $(shell brew --prefix argp-standalone 2>/dev/null)
+    ifneq ($(ARGP_PREFIX),)
+        CPPFLAGS += -I$(ARGP_PREFIX)/include
+        LDFLAGS += -L$(ARGP_PREFIX)/lib
+    endif
+    LIBS += -largp
+else
+    LIBS += -lpanel -lncurses
+endif
+
 SDR_OBJ = sdr_iqfile.o
 
 ifeq ($(HACKRFSDR), yes)
     SDR_OBJ += sdr_hackrf.o
     CPPFLAGS += -DENABLE_HACKRFSDR
-    CFLAGS += $(shell pkg-config --cflags libhackrf)
-    LIBS_SDR += $(shell pkg-config --libs libhackrf)
+    CFLAGS += $(shell $(PKG_CONFIG) --cflags libhackrf)
+    LIBS_SDR += $(shell $(PKG_CONFIG) --libs libhackrf)
 endif
 
 ifeq ($(PLUTOSDR), yes)
     SDR_OBJ += sdr_pluto.o
     CPPFLAGS += -DENABLE_PLUTOSDR
-    CFLAGS += $(shell pkg-config --cflags libiio libad9361)
-    LIBS_SDR += $(shell pkg-config --libs libiio libad9361)
+    CFLAGS += $(shell $(PKG_CONFIG) --cflags libiio libad9361)
+    LIBS_SDR += $(shell $(PKG_CONFIG) --libs libiio libad9361)
 endif
 
 all: gps-sim

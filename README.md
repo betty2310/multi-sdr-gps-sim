@@ -81,6 +81,38 @@ With ADLAM-PLUTO support: `make all PLUTOSDR=yes` (depends on libiio and libad93
 
 Full SDR support: `make all HACKRFSDR=yes PLUTOSDR=yes`
 
+#### Building on macOS (Apple Silicon and Intel)
+
+For macOS, install dependencies with Homebrew first:
+
+```
+$ brew install pkgconf curl zlib ncurses argp-standalone
+```
+
+For HackRF support also install:
+
+```
+$ brew install hackrf
+```
+
+Then build in project root:
+
+IQ file output only:
+
+```
+$ make clean
+$ make all
+```
+
+With HackRF support:
+
+```
+$ make clean
+$ make all HACKRFSDR=yes
+```
+
+Note: PlutoSDR support on macOS depends on `libiio` and `libad9361-iio` availability and is typically easier to build on Linux.
+
 ### Usage
 
 ````

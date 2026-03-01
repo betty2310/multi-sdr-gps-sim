@@ -13,11 +13,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <signal.h>
+#include <errno.h>
+#if defined(__linux__)
 #include <sched.h>
-#include <fcntl.h> 
+#endif
+#include <fcntl.h>
 #include <unistd.h>
-#include <sys/stat.h> 
-#include <sys/types.h> 
+#include <sys/stat.h>
+#include <sys/types.h>
 #include <sys/time.h>
 #include "help.h"
 #include "gui.h"
@@ -239,7 +242,9 @@ static void cleanup_and_exit(int code) {
 
 /* Set trhead name if supported. */
 void set_thread_name(const char *name) {
-#if (__GLIBC__ > 2) || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 12)
+#if defined(__APPLE__)
+    pthread_setname_np(name);
+#elif defined(__linux__)
     pthread_setname_np(pthread_self(), name);
 #else
     NOTUSED(name);
@@ -249,6 +254,7 @@ void set_thread_name(const char *name) {
 // Set affinity of calling thread to specific core on a multi-core CPU
 
 int thread_to_core(int core_id) {
+#if defined(__linux__)
     int num_cores = sysconf(_SC_NPROCESSORS_ONLN);
     if (core_id < 0 || core_id >= num_cores)
         return EINVAL;
@@ -259,6 +265,10 @@ int thread_to_core(int core_id) {
 
     pthread_t current_thread = pthread_self();
     return pthread_setaffinity_np(current_thread, sizeof (cpu_set_t), &cpuset);
+#else
+    NOTUSED(core_id);
+    return 0;
+#endif
 }
 
 /*
@@ -416,4 +426,3 @@ int main(int argc, char** argv) {
     cleanup_and_exit(EXIT_SUCCESS);
     return (EXIT_SUCCESS);
 }
-
